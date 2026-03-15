@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flashcard บทที่ 18 — 我去超市买东西</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, sans-serif; background: #f5f5f5; min-height: 100vh; padding: 20px; }
+.app { max-width: 600px; margin: 0 auto; }
+h1 { font-size: 20px; font-weight: 500; color: #1F3864; text-align: center; margin-bottom: 4px; }
+.subtitle { font-size: 14px; color: #595959; text-align: center; margin-bottom: 20px; }
+.group-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 12px; }
+.grp { font-size: 12px; padding: 4px 12px; border-radius: 20px; border: 1px solid #ccc; background: #fff; color: #595959; cursor: pointer; }
+.grp.on { background: #E1F5EE; color: #085041; border-color: #5DCAA5; font-weight: 500; }
+.top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.counter { font-size: 13px; color: #595959; }
+.shuffle { font-size: 12px; padding: 4px 14px; border-radius: 8px; border: 1px solid #ccc; background: #fff; color: #595959; cursor: pointer; }
+.prog-wrap { height: 4px; background: #e0e0e0; border-radius: 2px; margin-bottom: 20px; }
+.prog-fill { height: 100%; background: #0F6E56; border-radius: 2px; transition: width 0.3s; }
+.scene { width: 100%; height: 280px; perspective: 1000px; cursor: pointer; margin-bottom: 20px; }
+.inner { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.5s ease; }
+.inner.flip { transform: rotateY(180deg); }
+.face { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 16px; border: 1px solid #e0e0e0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; background: #fff; }
+.back { transform: rotateY(180deg); background: #f8f8f8; }
+.hint { font-size: 12px; color: #aaa; margin-bottom: 16px; }
+.zh { font-size: 72px; font-weight: 500; color: #0F6E56; line-height: 1.1; }
+.tag { font-size: 12px; color: #085041; background: #E1F5EE; padding: 3px 12px; border-radius: 12px; margin-top: 10px; }
+.py { font-size: 28px; font-weight: 500; color: #185FA5; margin-bottom: 8px; }
+.th { font-size: 20px; color: #222; margin-bottom: 4px; }
+.en { font-size: 14px; color: #595959; }
+.btn-row { display: flex; gap: 10px; }
+.btn { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid #ddd; background: #fff; color: #222; font-size: 14px; cursor: pointer; }
+.btn:hover { background: #f0f0f0; }
+.btn-flip { flex: 2; background: #E1F5EE; color: #085041; border-color: #5DCAA5; }
+.btn-flip:hover { background: #9FE1CB; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>第十八课 — 我去超市买东西</h1>
+  <p class="subtitle">แตะบัตรหรือกดพลิกเพื่อดูคำตอบ</p>
+  <div class="group-row" id="groups"></div>
+  <div class="top-row">
+    <span class="counter" id="counter"></span>
+    <button class="shuffle" onclick="shuffle()">สุ่มบัตร</button>
+  </div>
+  <div class="prog-wrap"><div class="prog-fill" id="prog"></div></div>
+  <div class="scene" onclick="flip()">
+    <div class="inner" id="card">
+      <div class="face front">
+        <div class="hint">แตะเพื่อดูคำตอบ</div>
+        <div class="zh" id="zh"></div>
+        <div class="tag" id="tag"></div>
+      </div>
+      <div class="face back">
+        <div class="py" id="py"></div>
+        <div class="th" id="th"></div>
+        <div class="en" id="en"></div>
+      </div>
+    </div>
+  </div>
+  <div class="btn-row">
+    <button class="btn" onclick="move(-1)">← ก่อนหน้า</button>
+    <button class="btn btn-flip" onclick="flip()">พลิกบัตร</button>
+    <button class="btn" onclick="move(1)">ถัดไป →</button>
+  </div>
+</div>
+<script>
+const ALL = [
+  {zh:"修",py:"xiū",th:"ซ่อม",en:"to repair",g:"การซ่อม"},
+  {zh:"回来",py:"huílai",th:"กลับมา",en:"to come back",g:"การเคลื่อนที่"},
+  {zh:"旅行",py:"lǚxíng",th:"ท่องเที่ยว",en:"to travel",g:"การเดินทาง"},
+  {zh:"飞机",py:"fēijī",th:"เครื่องบิน",en:"airplane",g:"การเดินทาง"},
+  {zh:"飞",py:"fēi",th:"บิน",en:"to fly",g:"การเดินทาง"},
+  {zh:"火车",py:"huǒchē",th:"รถไฟ",en:"train",g:"การเดินทาง"},
+  {zh:"顺便",py:"shùnbiàn",th:"แวะ / ในคราวเดียวกัน",en:"in passing / while at it",g:"การซื้อของ"},
+  {zh:"拿",py:"ná",th:"หยิบ / รับ",en:"to take / to get",g:"การซื้อของ"},
+  {zh:"不用",py:"búyòng",th:"ไม่จำเป็น / ไม่ต้อง",en:"no need / unnecessary",g:"การซื้อของ"},
+  {zh:"用",py:"yòng",th:"ใช้",en:"to use",g:"การซื้อของ"},
+  {zh:"盒",py:"hé",th:"กล่อง (ลักษณะนาม)",en:"box (measure word)",g:"สิ่งของ"},
+  {zh:"曲别针",py:"qūbiézhēn",th:"ลวดเสียบกระดาษ",en:"paper clip",g:"สิ่งของ"},
+  {zh:"花",py:"huā",th:"ดอกไม้",en:"flower",g:"สิ่งของ"},
+  {zh:"团",py:"tuán",th:"คณะ / กลุ่ม",en:"group / delegation",g:"สิ่งของ"},
+  {zh:"代表",py:"dàibiǎo",th:"ตัวแทน / เป็นตัวแทน",en:"representative / to represent",g:"บทบาท"},
+  {zh:"翻译",py:"fānyì",th:"ล่าม / แปล",en:"interpreter / to translate",g:"บทบาท"},
+  {zh:"当",py:"dāng",th:"เป็น / ทำหน้าที่",en:"to be / to serve as",g:"บทบาท"},
+  {zh:"参观",py:"cānguān",th:"เยี่ยมชม (สถานที่)",en:"to visit (a place)",g:"กิจกรรม"},
+  {zh:"帮忙",py:"bāng máng",th:"ช่วยเหลือ",en:"to do a favor",g:"กิจกรรม"},
+  {zh:"帮",py:"bāng",th:"ช่วย",en:"to help",g:"กิจกรรม"},
+  {zh:"浇",py:"jiāo",th:"รดน้ำ",en:"to water",g:"กิจกรรม"},
+  {zh:"没问题",py:"méi wèntí",th:"ไม่มีปัญหา",en:"no problem",g:"ตอบรับ"},
+  {zh:"问题",py:"wèntí",th:"ปัญหา / คำถาม",en:"problem / question",g:"ตอบรับ"},
+  {zh:"替",py:"tì",th:"แทน / แทนที่",en:"for / on behalf of",g:"ตอบรับ"},
+];
+const GROUPS = ["ทั้งหมด","การซ่อม","การเคลื่อนที่","การเดินทาง","การซื้อของ","สิ่งของ","บทบาท","กิจกรรม","ตอบรับ"];
+let deck=[...ALL], idx=0, flipped=false, active="ทั้งหมด";
+
+function buildGroups(){
+  const el=document.getElementById('groups'); el.innerHTML='';
+  GROUPS.forEach(g=>{
+    const b=document.createElement('button');
+    b.className='grp'+(g===active?' on':'');
+    b.textContent=g;
+    b.onclick=()=>{active=g;deck=g==='ทั้งหมด'?[...ALL]:ALL.filter(c=>c.g===g);idx=0;flipped=false;document.getElementById('card').classList.remove('flip');buildGroups();render();};
+    el.appendChild(b);
+  });
+}
+function shuffle(){for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}idx=0;flipped=false;document.getElementById('card').classList.remove('flip');render();}
+function flip(){flipped=!flipped;document.getElementById('card').classList.toggle('flip',flipped);}
+function move(d){idx=(idx+d+deck.length)%deck.length;flipped=false;document.getElementById('card').classList.remove('flip');render();}
+function render(){
+  const c=deck[idx];
+  document.getElementById('zh').textContent=c.zh;
+  document.getElementById('tag').textContent=c.g;
+  document.getElementById('py').textContent=c.py;
+  document.getElementById('th').textContent=c.th;
+  document.getElementById('en').textContent=c.en;
+  document.getElementById('counter').textContent=(idx+1)+' / '+deck.length;
+  document.getElementById('prog').style.width=Math.round((idx+1)/deck.length*100)+'%';
+}
+buildGroups(); render();
+</script>
+</body>
+</html>

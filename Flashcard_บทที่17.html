@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flashcard บทที่ 17 — 他在做什么呢</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, sans-serif; background: #f5f5f5; min-height: 100vh; padding: 20px; }
+.app { max-width: 600px; margin: 0 auto; }
+h1 { font-size: 20px; font-weight: 500; color: #1F3864; text-align: center; margin-bottom: 4px; }
+.subtitle { font-size: 14px; color: #595959; text-align: center; margin-bottom: 20px; }
+.group-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 12px; }
+.grp { font-size: 12px; padding: 4px 12px; border-radius: 20px; border: 1px solid #ccc; background: #fff; color: #595959; cursor: pointer; }
+.grp.on { background: #EEEDFE; color: #3C3489; border-color: #AFA9EC; font-weight: 500; }
+.top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.counter { font-size: 13px; color: #595959; }
+.shuffle { font-size: 12px; padding: 4px 14px; border-radius: 8px; border: 1px solid #ccc; background: #fff; color: #595959; cursor: pointer; }
+.prog-wrap { height: 4px; background: #e0e0e0; border-radius: 2px; margin-bottom: 20px; }
+.prog-fill { height: 100%; background: #534AB7; border-radius: 2px; transition: width 0.3s; }
+.scene { width: 100%; height: 280px; perspective: 1000px; cursor: pointer; margin-bottom: 20px; }
+.inner { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.5s ease; }
+.inner.flip { transform: rotateY(180deg); }
+.face { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 16px; border: 1px solid #e0e0e0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; background: #fff; }
+.back { transform: rotateY(180deg); background: #f8f8f8; }
+.hint { font-size: 12px; color: #aaa; margin-bottom: 16px; }
+.zh { font-size: 72px; font-weight: 500; color: #534AB7; line-height: 1.1; }
+.tag { font-size: 12px; color: #7030A0; background: #F3EFFF; padding: 3px 12px; border-radius: 12px; margin-top: 10px; }
+.py { font-size: 28px; font-weight: 500; color: #185FA5; margin-bottom: 8px; }
+.th { font-size: 20px; color: #222; margin-bottom: 4px; }
+.en { font-size: 14px; color: #595959; }
+.btn-row { display: flex; gap: 10px; }
+.btn { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid #ddd; background: #fff; color: #222; font-size: 14px; cursor: pointer; }
+.btn:hover { background: #f0f0f0; }
+.btn-flip { flex: 2; background: #EEEDFE; color: #3C3489; border-color: #AFA9EC; }
+.btn-flip:hover { background: #CECBF6; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>第十七课 — 他在做什么呢</h1>
+  <p class="subtitle">แตะบัตรหรือกดพลิกเพื่อดูคำตอบ</p>
+  <div class="group-row" id="groups"></div>
+  <div class="top-row">
+    <span class="counter" id="counter"></span>
+    <button class="shuffle" onclick="shuffle()">สุ่มบัตร</button>
+  </div>
+  <div class="prog-wrap"><div class="prog-fill" id="prog"></div></div>
+  <div class="scene" onclick="flip()">
+    <div class="inner" id="card">
+      <div class="face front">
+        <div class="hint">แตะเพื่อดูคำตอบ</div>
+        <div class="zh" id="zh"></div>
+        <div class="tag" id="tag"></div>
+      </div>
+      <div class="face back">
+        <div class="py" id="py"></div>
+        <div class="th" id="th"></div>
+        <div class="en" id="en"></div>
+      </div>
+    </div>
+  </div>
+  <div class="btn-row">
+    <button class="btn" onclick="move(-1)">← ก่อนหน้า</button>
+    <button class="btn btn-flip" onclick="flip()">พลิกบัตร</button>
+    <button class="btn" onclick="move(1)">ถัดไป →</button>
+  </div>
+</div>
+<script>
+const ALL = [
+  {zh:"在",py:"zài",th:"กำลัง...อยู่",en:"in the process of",g:"กำลังทำ"},
+  {zh:"正在",py:"zhèngzài",th:"กำลัง...อยู่พอดี",en:"right in the middle of",g:"กำลังทำ"},
+  {zh:"正",py:"zhèng",th:"พอดีกำลัง",en:"just now",g:"กำลังทำ"},
+  {zh:"没有",py:"méiyǒu",th:"ไม่มี / ไม่ได้",en:"not have / didn't",g:"ปฏิเสธ"},
+  {zh:"出来",py:"chūlai",th:"ออกมา",en:"to come out",g:"การเคลื่อนที่"},
+  {zh:"来",py:"lái",th:"มา",en:"to come",g:"การเคลื่อนที่"},
+  {zh:"坐",py:"zuò",th:"โดยสาร (รถ)",en:"to travel by",g:"การเดินทาง"},
+  {zh:"骑",py:"qí",th:"ขี่ (จักรยาน)",en:"to ride",g:"การเดินทาง"},
+  {zh:"挤",py:"jǐ",th:"แออัด / เบียด",en:"crowded / to squeeze",g:"การเดินทาง"},
+  {zh:"录音",py:"lùyīn",th:"บันทึกเสียง / การบันทึกเสียง",en:"to record / recording",g:"กิจกรรม"},
+  {zh:"教",py:"jiāo",th:"สอน",en:"to teach",g:"กิจกรรม"},
+  {zh:"音乐",py:"yīnyuè",th:"ดนตรี",en:"music",g:"สิ่งต่างๆ"},
+  {zh:"事儿",py:"shìr",th:"ธุระ, เรื่อง",en:"matter / business",g:"สิ่งต่างๆ"},
+  {zh:"书店",py:"shūdiàn",th:"ร้านหนังสือ",en:"bookstore",g:"สิ่งต่างๆ"},
+  {zh:"想",py:"xiǎng",th:"อยากจะ / คิด",en:"to want / to think",g:"ความคิด"},
+  {zh:"行",py:"xíng",th:"ได้, โอเค",en:"OK / all right",g:"ตอบรับ"},
+  {zh:"学期",py:"xuéqī",th:"ภาคเรียน",en:"semester",g:"การเรียน"},
+  {zh:"门",py:"mén",th:"ลักษณะนาม (วิชา)",en:"measure word for courses",g:"การเรียน"},
+  {zh:"课",py:"kè",th:"บทเรียน, วิชา",en:"lesson / course",g:"การเรียน"},
+  {zh:"综合",py:"zōnghé",th:"วิชาครบวงจร",en:"comprehensive",g:"การเรียน"},
+  {zh:"口语",py:"kǒuyǔ",th:"ภาษาพูด",en:"spoken language",g:"วิชาภาษา"},
+  {zh:"听力",py:"tīnglì",th:"การฟัง",en:"listening",g:"วิชาภาษา"},
+  {zh:"阅读",py:"yuèdú",th:"การอ่าน",en:"reading",g:"วิชาภาษา"},
+  {zh:"文化",py:"wénhuà",th:"วัฒนธรรม",en:"culture",g:"วิชาอื่น"},
+  {zh:"体育",py:"tǐyù",th:"พลศึกษา",en:"physical education",g:"วิชาอื่น"},
+  {zh:"汉英",py:"Hàn-Yīng",th:"จีน-อังกฤษ",en:"Chinese-English",g:"ภาษา"},
+];
+const GROUPS = ["ทั้งหมด","กำลังทำ","การเคลื่อนที่","การเดินทาง","กิจกรรม","สิ่งต่างๆ","ความคิด","ปฏิเสธ","ตอบรับ","การเรียน","วิชาภาษา","วิชาอื่น","ภาษา"];
+let deck=[...ALL], idx=0, flipped=false, active="ทั้งหมด";
+
+function buildGroups(){
+  const el=document.getElementById('groups'); el.innerHTML='';
+  GROUPS.forEach(g=>{
+    const b=document.createElement('button');
+    b.className='grp'+(g===active?' on':'');
+    b.textContent=g;
+    b.onclick=()=>{active=g;deck=g==='ทั้งหมด'?[...ALL]:ALL.filter(c=>c.g===g);idx=0;flipped=false;document.getElementById('card').classList.remove('flip');buildGroups();render();};
+    el.appendChild(b);
+  });
+}
+function shuffle(){for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}idx=0;flipped=false;document.getElementById('card').classList.remove('flip');render();}
+function flip(){flipped=!flipped;document.getElementById('card').classList.toggle('flip',flipped);}
+function move(d){idx=(idx+d+deck.length)%deck.length;flipped=false;document.getElementById('card').classList.remove('flip');render();}
+function render(){
+  const c=deck[idx];
+  document.getElementById('zh').textContent=c.zh;
+  document.getElementById('tag').textContent=c.g;
+  document.getElementById('py').textContent=c.py;
+  document.getElementById('th').textContent=c.th;
+  document.getElementById('en').textContent=c.en;
+  document.getElementById('counter').textContent=(idx+1)+' / '+deck.length;
+  document.getElementById('prog').style.width=Math.round((idx+1)/deck.length*100)+'%';
+}
+buildGroups(); render();
+</script>
+</body>
+</html>
